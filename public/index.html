@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>URL Shortener | System Design Learning</title>
+    <!-- Modern Font: Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+    <div class="blob blob-1"></div>
+    <div class="blob blob-2"></div>
+
+    <main class="glass-container">
+        <h1>Shorten Your Link</h1>
+        <p class="subtitle">System Design focused URL shortener built with Bun & Redis.</p>
+
+        <form id="shortenForm">
+            <div class="input-group">
+                <input type="url" id="longUrlInput" placeholder="https://example.com/very/long/url..." required>
+                <button type="submit" id="submitBtn">
+                    <span class="btn-text">Shorten</span>
+                    <span class="spinner hidden"></span>
+                </button>
+            </div>
+        </form>
+
+        <div id="resultBox" class="result-box hidden">
+            <p>Your short link is ready:</p>
+            <div class="link-display">
+                <a id="shortUrlDisplay" href="#" target="_blank"></a>
+                <button id="copyBtn" class="copy-btn">Copy</button>
+            </div>
+        </div>
+
+        <div id="errorBox" class="error-box hidden"></div>
+    </main>
+
+    <script>
+        const form = document.getElementById('shortenForm');
+        const longUrlInput = document.getElementById('longUrlInput');
+        const submitBtn = document.getElementById('submitBtn');
+        const btnText = document.querySelector('.btn-text');
+        const spinner = document.querySelector('.spinner');
+        const resultBox = document.getElementById('resultBox');
+        const shortUrlDisplay = document.getElementById('shortUrlDisplay');
+        const copyBtn = document.getElementById('copyBtn');
+        const errorBox = document.getElementById('errorBox');
+
+        form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            // Reset UI
+            errorBox.classList.add('hidden');
+            resultBox.classList.add('hidden');
+            resultBox.classList.remove('slide-in');
+            
+            // Loading state
+            btnText.classList.add('hidden');
+            spinner.classList.remove('hidden');
+            submitBtn.disabled = true;
+
+            try {
+                const response = await fetch('/api/shorten', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ longUrl: longUrlInput.value })
+                });
+
+                const data = await response.json();
+
+                if (!response.ok) {
+                    throw new Error(data.error || 'Failed to shorten URL');
+                }
+
+                // Show Success
+                shortUrlDisplay.href = data.shortUrl;
+                shortUrlDisplay.textContent = data.shortUrl;
+                resultBox.classList.remove('hidden');
+                
+                // Trigger animation reflow
+                void resultBox.offsetWidth;
+                resultBox.classList.add('slide-in');
+                
+            } catch (err) {
+                errorBox.textContent = err.message;
+                errorBox.classList.remove('hidden');
+            } finally {
+                // Restore Button State
+                btnText.classList.remove('hidden');
+                spinner.classList.add('hidden');
+                submitBtn.disabled = false;
+            }
+        });
+
+        copyBtn.addEventListener('click', async () => {
+            try {
+                await navigator.clipboard.writeText(shortUrlDisplay.href);
+                const originalText = copyBtn.textContent;
+                copyBtn.textContent = 'Copied!';
+                copyBtn.classList.add('copied');
+                
+                setTimeout(() => {
+                    copyBtn.textContent = originalText;
+                    copyBtn.classList.remove('copied');
+                }, 2000);
+            } catch (err) {
+                console.error('Failed to copy', err);
+            }
+        });
+    </script>
+</body>
+</html>
